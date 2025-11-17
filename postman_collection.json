@@ -1,0 +1,425 @@
+{
+  "info": {
+    "name": "Notes-Taker MBS",
+    "_postman_id": "notes-taker-mbs-collection",
+    "description": "Main Business Service API for Notes-Taker - AI-powered lecture note generation",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "base_url",
+      "value": "http://localhost:3001/api",
+      "type": "default"
+    },
+    {
+      "key": "lecture_id",
+      "value": "",
+      "type": "default"
+    },
+    {
+      "key": "file_path",
+      "value": "",
+      "type": "default"
+    },
+    {
+      "key": "upload_url",
+      "value": "",
+      "type": "default"
+    },
+    {
+      "key": "auth_token",
+      "value": "",
+      "type": "default"
+    }
+  ],
+  "item": [
+    {
+      "name": "Users",
+      "item": [
+        {
+          "name": "Get Current User Profile",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{auth_token}}",
+                "type": "text",
+                "disabled": true,
+                "description": "Enable if ENABLE_AUTH=true"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/v1/users/me",
+              "host": ["{{base_url}}"],
+              "path": ["v1", "users", "me"]
+            },
+            "description": "Get the authenticated user's profile information"
+          },
+          "response": []
+        },
+        {
+          "name": "Update User Profile",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{auth_token}}",
+                "type": "text",
+                "disabled": true,
+                "description": "Enable if ENABLE_AUTH=true"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"John Doe\"\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/v1/users/me",
+              "host": ["{{base_url}}"],
+              "path": ["v1", "users", "me"]
+            },
+            "description": "Update user profile (name)"
+          },
+          "response": []
+        }
+      ],
+      "description": "User management endpoints"
+    },
+    {
+      "name": "Lectures",
+      "item": [
+        {
+          "name": "1. Create Lecture",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "if (pm.response.code === 200 || pm.response.code === 201) {",
+                  "    const response = pm.response.json();",
+                  "    pm.collectionVariables.set('lecture_id', response.lectureId);",
+                  "    pm.collectionVariables.set('upload_url', response.uploadUrl);",
+                  "    pm.collectionVariables.set('file_path', response.filePath);",
+                  "    console.log('Lecture ID:', response.lectureId);",
+                  "    console.log('Upload URL:', response.uploadUrl);",
+                  "}"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{auth_token}}",
+                "type": "text",
+                "disabled": true,
+                "description": "Enable if ENABLE_AUTH=true"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"title\": \"Machine Learning Basics\",\n  \"strictCoverage\": false\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/v1/lectures",
+              "host": ["{{base_url}}"],
+              "path": ["v1", "lectures"]
+            },
+            "description": "Create a new lecture and get signed upload URL for Supabase"
+          },
+          "response": []
+        },
+        {
+          "name": "2. Upload File (Supabase Direct)",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "audio/mpeg",
+                "type": "text"
+              }
+            ],
+            "body": {
+              "mode": "file",
+              "file": {}
+            },
+            "url": {
+              "raw": "{{upload_url}}",
+              "host": ["{{upload_url}}"]
+            },
+            "description": "Upload audio file directly to Supabase using the signed URL from step 1. Select your audio file in Body > binary."
+          },
+          "response": []
+        },
+        {
+          "name": "3. Confirm Upload",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{auth_token}}",
+                "type": "text",
+                "disabled": true,
+                "description": "Enable if ENABLE_AUTH=true"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"filePath\": \"{{file_path}}\",\n  \"fileSizeBytes\": 1234567\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/v1/lectures/{{lecture_id}}/confirm-upload",
+              "host": ["{{base_url}}"],
+              "path": ["v1", "lectures", "{{lecture_id}}", "confirm-upload"]
+            },
+            "description": "Confirm that file has been uploaded to Supabase"
+          },
+          "response": []
+        },
+        {
+          "name": "4. Start Processing",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{auth_token}}",
+                "type": "text",
+                "disabled": true,
+                "description": "Enable if ENABLE_AUTH=true"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/v1/lectures/{{lecture_id}}/process",
+              "host": ["{{base_url}}"],
+              "path": ["v1", "lectures", "{{lecture_id}}", "process"]
+            },
+            "description": "Start AI processing (transcription + summarization)"
+          },
+          "response": []
+        },
+        {
+          "name": "5. Get Lecture Status",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{auth_token}}",
+                "type": "text",
+                "disabled": true,
+                "description": "Enable if ENABLE_AUTH=true"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/v1/lectures/{{lecture_id}}",
+              "host": ["{{base_url}}"],
+              "path": ["v1", "lectures", "{{lecture_id}}"]
+            },
+            "description": "Check processing status (created, uploaded, processing, completed, failed)"
+          },
+          "response": []
+        },
+        {
+          "name": "6. Get PDF Download URL",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{auth_token}}",
+                "type": "text",
+                "disabled": true,
+                "description": "Enable if ENABLE_AUTH=true"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/v1/lectures/{{lecture_id}}/pdf",
+              "host": ["{{base_url}}"],
+              "path": ["v1", "lectures", "{{lecture_id}}", "pdf"]
+            },
+            "description": "Get signed PDF download URL (only works when status is 'completed')"
+          },
+          "response": []
+        },
+        {
+          "name": "List All Lectures",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{auth_token}}",
+                "type": "text",
+                "disabled": true,
+                "description": "Enable if ENABLE_AUTH=true"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/v1/lectures?limit=50&offset=0",
+              "host": ["{{base_url}}"],
+              "path": ["v1", "lectures"],
+              "query": [
+                {
+                  "key": "limit",
+                  "value": "50"
+                },
+                {
+                  "key": "offset",
+                  "value": "0"
+                }
+              ]
+            },
+            "description": "Get paginated list of user's lectures"
+          },
+          "response": []
+        },
+        {
+          "name": "Delete Lecture",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{auth_token}}",
+                "type": "text",
+                "disabled": true,
+                "description": "Enable if ENABLE_AUTH=true"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/v1/lectures/{{lecture_id}}",
+              "host": ["{{base_url}}"],
+              "path": ["v1", "lectures", "{{lecture_id}}"]
+            },
+            "description": "Delete a lecture and its associated file"
+          },
+          "response": []
+        }
+      ],
+      "description": "Lecture management and processing endpoints"
+    },
+    {
+      "name": "Complete Flow (Runner)",
+      "item": [
+        {
+          "name": "Step 1 - Create Lecture",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "const response = pm.response.json();",
+                  "pm.collectionVariables.set('lecture_id', response.lectureId);",
+                  "pm.collectionVariables.set('upload_url', response.uploadUrl);",
+                  "pm.collectionVariables.set('file_path', response.filePath);",
+                  "pm.test('Lecture created', () => {",
+                  "    pm.expect(response.lectureId).to.be.a('string');",
+                  "    pm.expect(response.status).to.equal('created');",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"title\": \"Test Lecture - {{$timestamp}}\",\n  \"strictCoverage\": false\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/v1/lectures",
+              "host": ["{{base_url}}"],
+              "path": ["v1", "lectures"]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Step 2 - Check Status (Manual: Upload File First)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status check successful', () => {",
+                  "    pm.response.to.have.status(200);",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/v1/lectures/{{lecture_id}}",
+              "host": ["{{base_url}}"],
+              "path": ["v1", "lectures", "{{lecture_id}}"]
+            },
+            "description": "Note: You need to manually upload a file to the upload_url from Step 1 before continuing"
+          },
+          "response": []
+        }
+      ],
+      "description": "Sequential flow for testing with Postman Runner"
+    }
+  ],
+  "auth": {
+    "type": "bearer",
+    "bearer": [
+      {
+        "key": "token",
+        "value": "{{auth_token}}",
+        "type": "string"
+      }
+    ]
+  },
+  "event": [
+    {
+      "listen": "prerequest",
+      "script": {
+        "type": "text/javascript",
+        "exec": [""]
+      }
+    },
+    {
+      "listen": "test",
+      "script": {
+        "type": "text/javascript",
+        "exec": [""]
+      }
+    }
+  ]
+}
+
